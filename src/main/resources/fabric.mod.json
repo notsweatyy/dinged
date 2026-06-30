@@ -1,0 +1,38 @@
+{
+	"schemaVersion": 1,
+	"id": "dingv2",
+	"version": "${version}",
+	"name": "Ding",
+	"description": "an updated version of the mod by iChun that dings when it done loading stuff",
+	"authors": [
+		"idk bruh"
+	],
+	"contact": {
+		"homepage": "https://discord.hkhcc.uk/",
+		"sources": "https://github.com/FabricMC/fabric-example-mod"
+	},
+	"license": "CC0-1.0",
+	"icon": "assets/dingv2/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"com.example.Dingv2"
+		],
+		"client": [
+			"com.example.client.Dingv2Client"
+		]
+	},
+	"mixins": [
+		"dingv2.mixins.json",
+		{
+			"config": "dingv2.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.19.3",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
