@@ -1,9 +1,5 @@
 # dingv2
+---
+Basically an updated version of [iChun's Ding mod](https://modrinth.com/mod/ding)
 
-## Setup
-
-For setup instructions, please see the [Fabric Documentation page](https://docs.fabricmc.net/develop/getting-started/creating-a-project#setting-up) related to the IDE that you are using.
-
-## License
-
-This template is available under the CC0 license. Feel free to learn from it and incorporate it in your own projects.
+Plays a sound when it's done loading the game, a world, or resources
