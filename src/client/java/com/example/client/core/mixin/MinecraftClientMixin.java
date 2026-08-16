@@ -19,7 +19,7 @@ public class MinecraftClientMixin {
 
 	@Inject(method = "onGameLoadFinished", at = @At("HEAD"))
 	private void onGameLoaded(CallbackInfo ci) {
-		// 1. Play ding when the game finishes booting up
+		// game load
 		if (!hasPlayedStartupDing) {
 			try {
 				Minecraft.getInstance().getSoundManager().play(
@@ -32,7 +32,7 @@ public class MinecraftClientMixin {
 			}
 		}
 
-		// 2. Register the world load listener inside the mixin
+		//world load
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
 			try {
 				client.getSoundManager().play(
@@ -44,7 +44,7 @@ public class MinecraftClientMixin {
 			}
 		});
 
-		// 3. Register the world exit/save listener
+		// world save
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			try {
 				client.getSoundManager().play(
@@ -56,7 +56,7 @@ public class MinecraftClientMixin {
 			}
 		});
 
-		// 4. Register a Resource Reload listener
+		//resource reload
 		ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
 				new SimpleSynchronousResourceReloadListener() {
 					@Override

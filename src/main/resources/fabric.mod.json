@@ -5,10 +5,10 @@
 	"name": "Ding",
 	"description": "an updated version of the mod by iChun that dings when it done loading stuff",
 	"authors": [
-		"idk bruh"
+		"on9chai"
 	],
 	"contact": {
-		"homepage": "https://discord.hkhcc.uk/",
+		"homepage": "",
 		"sources": "https://github.com/FabricMC/fabric-example-mod"
 	},
 	"license": "CC0-1.0",
