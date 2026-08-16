@@ -1,9 +1,9 @@
 {
 	"schemaVersion": 1,
-	"id": "dingv2",
+	"id": "dinged",
 	"version": "${version}",
-	"name": "Ding",
-	"description": "an updated version of the mod by iChun that dings when it done loading stuff",
+	"name": "Dinged",
+	"description": "mod that dings when it done loading stuff",
 	"authors": [
 		"on9chai"
 	],
