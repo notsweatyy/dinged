@@ -3,7 +3,7 @@
 	"id": "dinged",
 	"version": "${version}",
 	"name": "Dinged",
-	"description": "mod that dings when it done loading stuff",
+	"description": "a mod that dings when it done loading stuff",
 	"authors": [
 		"on9chai"
 	],
