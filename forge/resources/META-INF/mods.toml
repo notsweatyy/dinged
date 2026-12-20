@@ -1,0 +1,23 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+clientSideOnly=true
+
+[[mods]]
+modId="dinged"
+version="${version}"
+displayName="Dinged"
+authors="on9chai"
+logoFile="assets/dingv2/icon.png"
+description="Audio notifications for game, world and resource loading and local save and exit."
+displayTest="IGNORE_ALL_VERSION"
+
+[[dependencies.dinged]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.14,)"
+ordering="NONE"
+side="CLIENT"
+
+[[mixins]]
+config="dinged.mixins.json"

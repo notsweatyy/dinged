@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "dinged",
+  "version": "${version}",
+  "name": "Dinged",
+  "description": "Plays a sound when the game, a world or resources finish loading, or a local world finishes saving on exit.",
+  "authors": ["on9chai"],
+  "contact": {
+    "homepage": "https://modrinth.com/project/dinged",
+    "sources": "https://github.com/notsweatyy/dinged"
+  },
+  "license": "MIT",
+  "icon": "assets/dingv2/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "modmenu": ["dinged.fabric.DingedModMenu"]
+  },
+  "mixins": ["dinged.mixins.json", "dinged.fabric.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.11.0",
+    "minecraft": ">=1.14",
+    "java": ">=8"
+  },
+  "suggests": {
+    "cloth-config": "*",
+    "modmenu": "*"
+  }
+}
