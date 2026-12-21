@@ -3,10 +3,7 @@ package dinged.config;
 import dinged.Dinged;
 import dinged.Settings;
 
-import java.awt.Desktop;
-import java.io.File;
 import java.lang.reflect.Proxy;
-import java.util.Locale;
 import java.util.logging.Level;
 
 public final class ConfigScreen {
@@ -30,18 +27,7 @@ public final class ConfigScreen {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
             Dinged.LOG.log(Level.WARNING, "Could not build the Cloth Config screen", ex);
         }
-        File file = settings.file().toFile().getAbsoluteFile();
-        try {
-            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("windows")) {
-                new ProcessBuilder("notepad.exe", file.toString()).start();
-            } else {
-                Desktop desktop = Desktop.getDesktop();
-                if (desktop.isSupported(Desktop.Action.EDIT)) desktop.edit(file);
-                else desktop.open(file);
-            }
-        } catch (Exception | LinkageError ex) {
-            Dinged.LOG.log(Level.WARNING, "Open settings at " + file, ex);
-        }
+        ConfigEditor.open(settings);
         return parent;
     }
 }

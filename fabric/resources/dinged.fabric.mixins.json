@@ -1,6 +1,0 @@
-{
-  "required": false,
-  "package": "dinged.fabric.mixin",
-  "compatibilityLevel": "JAVA_8",
-  "client": ["KeyboardMixin"]
-}

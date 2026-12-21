@@ -3,19 +3,20 @@
   "id": "dinged",
   "version": "${version}",
   "name": "Dinged",
-  "description": "Plays a sound when the game, a world or resources finish loading, or a local world finishes saving on exit.",
+  "description": "a mod that dings when it done loading stuff",
   "authors": ["on9chai"],
   "contact": {
     "homepage": "https://modrinth.com/project/dinged",
     "sources": "https://github.com/notsweatyy/dinged"
   },
   "license": "MIT",
-  "icon": "assets/dingv2/icon.png",
+  "icon": "dinged.png",
   "environment": "client",
   "entrypoints": {
-    "modmenu": ["dinged.fabric.DingedModMenu"]
+    "modmenu": ["dinged.fabric.DingedModMenu"],
+    "oneconfig:config": ["dinged.fabric.OneConfigMenu::register"]
   },
-  "mixins": ["dinged.mixins.json", "dinged.fabric.mixins.json"],
+  "mixins": ["dinged.mixins.json"],
   "depends": {
     "fabricloader": ">=0.11.0",
     "minecraft": ">=1.14",

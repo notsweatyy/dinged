@@ -1,0 +1,217 @@
+repositories {
+    maven {
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeModule 'maven.modrinth', 'legacy-mod-menu'
+            includeModule 'maven.modrinth', 'modmenu-babric'
+            includeModule 'maven.modrinth', 'glass-config-api'
+        }
+    }
+    maven {
+        url = 'https://repo.polyfrost.org/releases/'
+        content { includeGroup 'cc.polyfrost' }
+    }
+    ivy {
+        url = 'https://maven.minecraftforge.net/net/minecraftforge'
+        patternLayout { artifact '[module]/[revision]/[artifact]-[revision]-universal.[ext]' }
+        metadataSources { artifact() }
+        content { includeGroup 'legacyforge' }
+    }
+}
+
+sourceSets {
+    babricApi {
+        java.srcDirs = ['babric/api']
+    }
+    legacyFabricApi {
+        java.srcDirs = ['legacy-fabric/api']
+    }
+    forgeApi {
+        java.srcDirs = ['forge/api']
+    }
+    legacy {
+        java.srcDirs = ['legacy/java', 'shared/java']
+    }
+    legacyTest {
+        java.srcDirs = ['tests/legacy']
+    }
+}
+
+configurations.legacyTestImplementation.extendsFrom configurations.testImplementation
+configurations.legacyTestRuntimeOnly.extendsFrom configurations.testRuntimeOnly
+
+dependencies {
+    legacyTestImplementation sourceSets.legacy.output
+    legacyCompileOnly 'com.paulscode:codecjorbis:20101023@jar'
+    legacyCompileOnly 'com.paulscode:soundsystem:20120107@jar'
+}
+
+def legacyTest = tasks.register('legacyTest', Test) {
+    testClassesDirs = sourceSets.legacyTest.output.classesDirs
+    classpath = sourceSets.legacyTest.runtimeClasspath
+    useJUnitPlatform()
+}
+check.dependsOn legacyTest
+
+def java7 = { JavaCompile task ->
+    task.javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+    task.options.release = 7
+}
+
+tasks.named('compileLegacyJava', JavaCompile).configure(java7)
+tasks.named('compileForgeApiJava', JavaCompile).configure(java7)
+
+def forgeMetadata = { String id ->
+    def source = file('forge/legacy/mod.json')
+    def output = layout.buildDirectory.file("generated/metadata/${id}/mcmod.info")
+    def modVersion = project.version
+    tasks.register("generate${id.capitalize()}Metadata") {
+        inputs.file(source)
+        inputs.property 'version', modVersion
+        outputs.file(output)
+        doLast {
+            def mod = new groovy.json.JsonSlurper().parse(source)
+            mod.version = modVersion
+            def info
+            if (id == 'forge11') {
+                info = [mod]
+            } else if (id == 'forge13Legacy') {
+                info = [version: modVersion, modinfoversion: 2, modlist: [mod]]
+            } else {
+                info = [version: modVersion, modListVersion: '2', modList: [mod]]
+            }
+            def json = groovy.json.JsonOutput.toJson(info)
+            output.get().asFile.setText(groovy.json.JsonOutput.prettyPrint(json), 'UTF-8')
+        }
+    }
+}
+
+def adapter = { String id, String folder, String classifier, String dependency ->
+    def src = sourceSets.create(id) {
+        java.srcDirs = ["${folder}/java"]
+        if (id in ['forge17', 'forge18']) {
+            java.srcDirs 'forge/legacy/java', 'forge/legacy/gui'
+            compileClasspath = sourceSets.forgeApi.output + compileClasspath
+        }
+        resources.srcDirs = ["${folder}/resources"]
+        compileClasspath += sourceSets.legacy.output
+    }
+    if (dependency) dependencies.add(src.compileOnlyConfigurationName, dependency)
+    tasks.named(src.compileJavaTaskName, JavaCompile).configure(java7)
+    def metadata = id.startsWith('forge') ? forgeMetadata(id) : null
+    def artifact = tasks.register("${id}Jar", Jar) {
+        archiveClassifier = classifier
+        from sourceSets.legacy.output
+        from src.output
+        from 'LICENSE'
+        from 'common/resources/dinged.png'
+        if (metadata != null) {
+            from 'forge/legacy/resources'
+            from metadata
+        }
+        def modVersion = project.version
+        inputs.property 'version', modVersion
+        filesMatching('fabric.mod.json') { expand version: modVersion }
+    }
+    assemble.dependsOn artifact
+    if (id.startsWith('forge')) {
+        def expectedVersion = project.version
+        def output = artifact.flatMap { it.archiveFile }
+        def verify = tasks.register("verify${id.capitalize()}") {
+            inputs.file(output)
+            doLast {
+                new java.util.jar.JarFile(output.get().asFile).withCloseable { jar ->
+                    def root = new groovy.json.JsonSlurper().parse(jar.getInputStream(jar.getJarEntry('mcmod.info')))
+                    if (id != 'forge11') assert root.version == expectedVersion
+                    def mods = id == 'forge11' ? root : root[id == 'forge13Legacy' ? 'modlist' : 'modList']
+                    assert mods.size() == 1
+                    def info = mods[0]
+                    assert info.modid == 'dinged'
+                    assert info.version == expectedVersion
+                    assert info.url == 'https://github.com/notsweatyy/dinged'
+                    assert info.description == 'a mod that dings when it done loading stuff'
+                    assert jar.getJarEntry(info.logoFile)
+                    assert jar.getJarEntry('pack.mcmeta')
+                    assert !jar.entries().any { it.name == 'BaseMod.class' || it.name.startsWith('cc/polyfrost/') ||
+                            it.name.startsWith('net/') || it.name.startsWith('cpw/') }
+                    if (id in ['forge17', 'forge18']) {
+                        assert jar.getJarEntry('dinged/forge/GuiFactory.class')
+                        assert jar.getJarEntry('dinged/forge/SettingsScreen.class')
+                    }
+                }
+            }
+        }
+        check.dependsOn verify
+    }
+}
+
+adapter('forge18', 'forge/1.8-1.12.2', 'forge-1.8-1.12.2',
+        'legacyforge:forge:1.12.2-14.23.5.2860@jar')
+dependencies.add('forge18CompileOnly', 'cc.polyfrost:oneconfig-1.8.9-forge:0.2.2-alpha230@jar')
+tasks.named('compileForge18Java', JavaCompile) { options.release = 8 }
+adapter('forge17', 'forge/1.7.x', 'forge-1.7.x',
+        'legacyforge:forge:1.7.10-10.13.4.1614-1.7.10@jar')
+adapter('forge13Legacy', 'forge/1.3.2-1.6.4', 'forge-1.3.2-1.6.4',
+        'legacyforge:forge:1.6.4-9.11.1.965@jar')
+adapter('forge11', 'forge/1.1-1.2.5', 'forge-1.1-1.2.5', null)
+sourceSets.forge11.compileClasspath += sourceSets.forgeApi.output
+dependencies.add('legacyTestImplementation', sourceSets.forge11.output)
+dependencies.add('legacyTestImplementation', sourceSets.forgeApi.output)
+
+def mixin = 'net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7@jar'
+adapter('legacyFabric', 'legacy-fabric', 'legacy-fabric', mixin)
+sourceSets.legacyFabric.compileClasspath += sourceSets.legacyFabricApi.output
+dependencies.add('legacyFabricCompileOnly', 'net.fabricmc:fabric-loader:0.20.1@jar')
+dependencies.add('legacyFabricCompileOnly', 'maven.modrinth:legacy-mod-menu:r7PigOJk@jar')
+dependencies.add('legacyTestImplementation', sourceSets.legacyFabric.output)
+dependencies.add('legacyTestImplementation', sourceSets.legacyFabricApi.output)
+dependencies.add('legacyTestImplementation', 'maven.modrinth:legacy-mod-menu:r7PigOJk@jar')
+tasks.named('compileLegacyFabricJava', JavaCompile) { options.release = 8 }
+adapter('babric', 'babric', 'babric-bta', mixin)
+sourceSets.babric.compileClasspath += sourceSets.babricApi.output
+dependencies.add('babricCompileOnly', 'maven.modrinth:modmenu-babric:eqQFtReE@jar')
+dependencies.add('babricCompileOnly', 'maven.modrinth:glass-config-api:OWPc554s@jar')
+dependencies.add('babricCompileOnly', 'com.google.code.gson:gson:2.8.9')
+dependencies.add('babricCompileOnly', 'org.ow2.asm:asm-tree:9.9')
+tasks.named('compileBabricJava', JavaCompile) { options.release = 8 }
+
+def verifyFabricAdapter = { id, versions, menu, mixins ->
+    def archive = tasks.named("${id}Jar", Jar).flatMap { it.archiveFile }
+    def expected = project.version
+    check.dependsOn tasks.register("verify${id.capitalize()}") {
+        inputs.file(archive)
+        doLast {
+            new java.util.jar.JarFile(archive.get().asFile).withCloseable { jar ->
+                def json = new groovy.json.JsonSlurper()
+                def read = { name -> json.parse(jar.getInputStream(jar.getJarEntry(name))) }
+                def mod = read('fabric.mod.json')
+                assert mod.id == 'dinged' && mod.version == expected
+                assert mod.environment == 'client'
+                assert mod.description == 'a mod that dings when it done loading stuff'
+                assert mod.depends.minecraft == versions
+                assert mod.depends.keySet() == ['fabricloader', 'minecraft', 'java'] as Set
+                assert jar.getJarEntry(mod.icon)
+                assert mod.entrypoints.modmenu == [menu]
+                if (id == 'legacyFabric') assert mod.entrypoints.preLaunch == ['dinged.fabric.MappingCheck']
+                mod.entrypoints.values().flatten().each { entry ->
+                    assert jar.getJarEntry(entry.split('::')[0].replace('.', '/') + '.class')
+                }
+                assert !jar.entries().any { it.name.startsWith('net/') || it.name.startsWith('io/github/prospector/') }
+                def hooks = read(mod.mixins[0])
+                assert hooks.client == mixins
+                if (id == 'babric') {
+                    assert jar.getJarEntry(hooks.plugin.replace('.', '/') + '.class')
+                    assert mod.entrypoints.gcapi3 == ['dinged.babric.GlassSettings']
+                    assert mod.entrypoints['gcapi3:presave'] == mod.entrypoints.gcapi3
+                    assert mod.entrypoints['gcapi3:postload'] == mod.entrypoints.gcapi3
+                }
+                hooks.client.each { type ->
+                    assert jar.getJarEntry((hooks.package + '.' + type).replace('.', '/') + '.class')
+                }
+            }
+        }
+    }
+}
+verifyFabricAdapter('legacyFabric', '>=1.3 <1.14', 'dinged.fabric.LegacyModMenu', ['LegacyFabricMixin', 'TextureReloadMixin'])
+verifyFabricAdapter('babric', ['1.0.0-beta.7.3', '1.7.7.0.x', '>=7 <9'], 'dinged.babric.BabricMenu::INSTANCE',
+        ['BabricMixin', 'BtaAssetPackMixin'])

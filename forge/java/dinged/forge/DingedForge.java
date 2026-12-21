@@ -19,14 +19,23 @@ public final class DingedForge {
         try {
             ClassLoader loader = getClass().getClassLoader();
             Class<?> client = Class.forName("net.minecraft.client.Minecraft", false, loader);
-            try {
-                Class.forName("net.minecraft.client.audio.SimpleSound", false, loader);
+            if (present(loader, "net.minecraftforge.fml.common.gameevent.TickEvent$ClientTickEvent")) {
+                Forge13Ticks.register(client);
+            } else if (present(loader, "net.minecraft.client.audio.SimpleSound")) {
                 LegacyTicks.register(client);
-            } catch (ClassNotFoundException ignored) {
             }
             registerScreen(context);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
             Dinged.LOG.log(Level.WARNING, "Could not initialize the Forge client integration", ex);
+        }
+    }
+
+    private static boolean present(ClassLoader loader, String name) {
+        try {
+            Class.forName(name, false, loader);
+            return true;
+        } catch (ClassNotFoundException ignored) {
+            return false;
         }
     }
 

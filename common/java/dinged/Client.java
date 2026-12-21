@@ -5,7 +5,7 @@ import dinged.config.ConfigScreen;
 import java.lang.reflect.Field;
 
 final class Client {
-    private final Object minecraft;
+    final Object minecraft;
     private final Object gui;
     private final Field world;
     private final Field player;
@@ -22,25 +22,22 @@ final class Client {
         server = field(type, "singleplayerServer", "server", "integratedServer", "field_1766", "f_91007_", "field_71437_Z");
         gui = gui(minecraft);
         screen = field(gui.getClass(), "screen", "currentScreen", "field_1755", "f_91080_", "field_71462_r");
-        overlay = field(gui.getClass(), "overlay", "loadingGui", "field_18175", "f_91081_", "field_213279_p");
+        overlay = optionalField(gui.getClass(), "overlay", "loadingGui", "field_18175", "f_91081_", "field_213279_p");
         notifications = new Notifications(event -> Dinged.play(minecraft, event));
     }
 
-    void tick() throws IllegalAccessException {
-        Object current = overlay.get(gui);
+    void tick(boolean reloaded) throws IllegalAccessException {
+        Object current = overlay == null ? null : overlay.get(gui);
         if (current != null && !isReload(current.getClass())) return;
-        notifications.tick(current != null, screen.get(gui) != null, world.get(minecraft) != null,
+        notifications.tick(reloaded || current != null, screen.get(gui) != null, world.get(minecraft) != null,
                 player.get(minecraft) != null, server.get(minecraft) != null);
     }
 
-    void openFromTitle() throws ReflectiveOperationException {
+    void openConfig() throws ReflectiveOperationException {
         Object parent = screen.get(gui);
-        if (parent == null || overlay.get(gui) != null) return;
-        String name = parent.getClass().getSimpleName();
-        if (!name.equals("TitleScreen") && !name.equals("class_442")) return;
         Object config = ConfigScreen.open(parent);
         if (config == parent) return;
-        String setter = name.equals("class_442") ? "method_1507" : "setScreen";
+        String setter = screen.getType().getName().equals("net.minecraft.class_437") ? "method_1507" : "setScreen";
         gui.getClass().getMethod(setter, screen.getType()).invoke(gui, config);
     }
 
@@ -70,6 +67,12 @@ final class Client {
     }
 
     private static Field field(Class<?> type, String... names) throws NoSuchFieldException {
+        Field field = optionalField(type, names);
+        if (field == null) throw new NoSuchFieldException(type.getName() + "." + names[0]);
+        return field;
+    }
+
+    private static Field optionalField(Class<?> type, String... names) {
         for (String name : names) {
             try {
                 Field field = type.getDeclaredField(name);
@@ -78,6 +81,6 @@ final class Client {
             } catch (NoSuchFieldException ignored) {
             }
         }
-        throw new NoSuchFieldException(type.getName() + "." + names[0]);
+        return null;
     }
 }

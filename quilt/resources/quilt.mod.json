@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "quilt_loader": {
+    "group": "io.github.notsweatyy",
+    "id": "dinged",
+    "version": "${version}",
+    "metadata": {
+      "name": "Dinged",
+      "description": "a mod that dings when it done loading stuff",
+      "contributors": {
+        "on9chai": "Owner"
+      },
+      "contact": {
+        "homepage": "https://modrinth.com/project/dinged",
+        "sources": "https://github.com/notsweatyy/dinged"
+      },
+      "license": "MIT",
+      "icon": "dinged.png"
+    },
+    "intermediate_mappings": "net.fabricmc:intermediary",
+    "entrypoints": {
+      "modmenu": ["dinged.fabric.DingedModMenu"],
+      "oneconfig:config": ["dinged.fabric.OneConfigMenu::register"]
+    },
+    "depends": [
+      { "id": "minecraft", "versions": ">=1.14.4" }
+    ]
+  },
+  "minecraft": {
+    "environment": "client"
+  },
+  "mixin": ["dinged.mixins.json"]
+}

@@ -8,6 +8,10 @@ version = project.mod_version
 
 repositories {
     mavenCentral()
+    maven {
+        url = 'https://libraries.minecraft.net/'
+        content { includeGroup 'com.paulscode' }
+    }
     maven { url = 'https://maven.fabricmc.net/' }
     maven { url = 'https://maven.minecraftforge.net/' }
     maven { url = 'https://maven.neoforged.net/releases/' }
@@ -16,18 +20,21 @@ repositories {
 
 sourceSets {
     main {
-        java.srcDirs = ['common/java', 'fabric/java', 'forge/java', 'forge/1.14-1.16.5/java', 'neoforge/java']
-        resources.srcDirs = ['common/resources', 'fabric/resources', 'forge/resources', 'neoforge/resources']
+        java.srcDirs = ['shared/java', 'common/java', 'fabric/java', 'forge/java', 'forge/1.13.2/java', 'forge/1.14-1.16.5/java', 'neoforge/java']
+        resources.srcDirs = ['common/resources', 'fabric/resources', 'quilt/resources', 'forge/resources', 'neoforge/resources']
     }
     test.java.srcDirs = ['tests/java']
 }
 
 configurations.compileClasspath.attributes.attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+configurations { forge13 }
+sourceSets.main.compileClasspath += configurations.forge13
 
 dependencies {
     compileOnly('net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7') { transitive = false }
     compileOnly 'com.terraformersmc:modmenu:22.0.0-rc.3@jar'
     compileOnly 'net.minecraftforge:forge:1.14.4-28.2.26:universal@jar'
+    forge13 'net.minecraftforge:forge:1.13.2-25.0.223:universal@jar'
     compileOnly 'net.minecraftforge:eventbus:4.0.0@jar'
     compileOnly 'net.neoforged.fancymodloader:loader:13.0.0@jar'
     compileOnly 'net.neoforged:mergetool:2.0.7:api@jar'
@@ -46,7 +53,7 @@ tasks.withType(JavaCompile).configureEach {
 processResources {
     def modVersion = project.version
     inputs.property 'version', modVersion
-    filesMatching(['fabric.mod.json', 'META-INF/*.toml']) {
+    filesMatching(['fabric.mod.json', 'quilt.mod.json', 'META-INF/*.toml']) {
         expand version: modVersion
     }
 }
@@ -59,6 +66,60 @@ jar {
 test {
     useJUnitPlatform()
 }
+
+def verifyJar = tasks.register('verifyJar') {
+    def artifact = tasks.named('jar', Jar).flatMap { it.archiveFile }
+    inputs.file(artifact)
+    doLast {
+        new java.util.jar.JarFile(artifact.get().asFile).withCloseable { jar ->
+            def read = { name -> jar.getInputStream(jar.getJarEntry(name)).getText('UTF-8') }
+            def json = new groovy.json.JsonSlurper()
+            def pack = json.parseText(read('pack.mcmeta')).pack
+            def fabric = json.parseText(read('fabric.mod.json'))
+            def quilt = json.parseText(read('quilt.mod.json'))
+            def loader = quilt.quilt_loader
+            assert loader.id == fabric.id
+            assert loader.version == fabric.version
+            assert loader.metadata.name == fabric.name
+            assert loader.metadata.icon == fabric.icon
+            assert loader.metadata.description == fabric.description
+            assert loader.metadata.contact == fabric.contact
+            assert loader.entrypoints == fabric.entrypoints
+            assert quilt.minecraft.environment == fabric.environment
+            assert quilt.mixin == fabric.mixins
+            assert loader.depends.find { it.id == 'minecraft' }.versions == '>=1.14.4'
+            assert pack.pack_format == 9
+            assert fabric.description == 'a mod that dings when it done loading stuff'
+            assert pack.description == fabric.description
+            assert jar.getJarEntry(fabric.icon) != null
+            assert fabric.entrypoints.modmenu == ['dinged.fabric.DingedModMenu']
+            assert fabric.entrypoints['oneconfig:config'] == ['dinged.fabric.OneConfigMenu::register']
+            assert fabric.depends.keySet() == ['fabricloader', 'minecraft', 'java'] as Set
+            fabric.entrypoints.values().flatten().each { entry ->
+                def type = entry.split('::')[0].replace('.', '/')
+                assert jar.getJarEntry(type + '.class')
+            }
+            fabric.mixins.each { name ->
+                def mixin = json.parseText(read(name))
+                mixin.client.each { type ->
+                    assert jar.getJarEntry((mixin.package + '.' + type).replace('.', '/') + '.class')
+                }
+            }
+            ['mods.toml', 'neoforge.mods.toml'].each { file ->
+                def metadata = read("META-INF/$file")
+                def logo = (metadata =~ /logoFile="([^"]+)"/)[0][1]
+                assert !logo.contains('/')
+                assert metadata.contains('displayURL="' + fabric.contact.sources + '"')
+                assert jar.getJarEntry(logo) != null
+                assert metadata.contains('description="' + fabric.description + '"')
+            }
+        }
+    }
+}
+
+check.dependsOn verifyJar
+
+apply from: 'legacy.gradle'
 
 publishing {
     publications {

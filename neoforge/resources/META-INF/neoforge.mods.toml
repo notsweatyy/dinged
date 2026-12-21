@@ -6,9 +6,10 @@ license="MIT"
 modId="dinged"
 version="${version}"
 displayName="Dinged"
+displayURL="https://github.com/notsweatyy/dinged"
 authors="on9chai"
-logoFile="assets/dingv2/icon.png"
-description="Audio notifications for game, world and resource loading and local save and exit."
+logoFile="dinged.png"
+description="a mod that dings when it done loading stuff"
 
 [[dependencies.dinged]]
 modId="minecraft"

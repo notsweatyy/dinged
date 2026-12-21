@@ -7,15 +7,16 @@ clientSideOnly=true
 modId="dinged"
 version="${version}"
 displayName="Dinged"
+displayURL="https://github.com/notsweatyy/dinged"
 authors="on9chai"
-logoFile="assets/dingv2/icon.png"
-description="Audio notifications for game, world and resource loading and local save and exit."
+logoFile="dinged.png"
+description="a mod that dings when it done loading stuff"
 displayTest="IGNORE_ALL_VERSION"
 
 [[dependencies.dinged]]
 modId="minecraft"
 mandatory=true
-versionRange="[1.14,)"
+versionRange="[1.13.2,)"
 ordering="NONE"
 side="CLIENT"
 
