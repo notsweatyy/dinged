@@ -1,0 +1,93 @@
+import org.objectweb.asm.ClassReader
+import org.objectweb.asm.ClassWriter
+import static org.objectweb.asm.Opcodes.*
+
+buildscript {
+    repositories { mavenCentral() }
+    dependencies { classpath 'org.ow2.asm:asm:9.9' }
+}
+
+sourceSets {
+    modloader {
+        java.srcDirs = ['modloader/java']
+        compileClasspath += sourceSets.legacy.output + sourceSets.forgeApi.output
+    }
+}
+
+tasks.named('compileModloaderJava', JavaCompile) {
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
+    options.release = 7
+}
+
+def callbacks = tasks.register('modLoaderCallbacks') {
+    def original = tasks.named('compileModloaderJava', JavaCompile).flatMap { it.destinationDirectory.file('mod_Dinged.class') }
+    def output = layout.buildDirectory.file('generated/modloader/mod_Dinged.class')
+    inputs.file(original)
+    outputs.file(output)
+    doLast {
+        def writer = new ClassWriter(ClassWriter.COMPUTE_MAXS)
+        new ClassReader(original.get().asFile.bytes).accept(writer, 0)
+        def method = { String name, String signature ->
+            def body = writer.visitMethod(ACC_PUBLIC, name, signature, null, null)
+            body.visitCode()
+            body.visitVarInsn(ALOAD, signature.startsWith('(F') ? 2 : 1)
+            if (name == 'OSDHook') body.visitMethodInsn(INVOKESTATIC, 'EarlyMenu', 'observe', '(Ljava/lang/Object;)V', false)
+            else body.visitMethodInsn(INVOKESTATIC, 'dinged/Dinged', 'tick', '(Ljava/lang/Object;)V', false)
+            if (signature.endsWith('Z')) body.visitInsn(ICONST_1)
+            body.visitInsn(signature.endsWith('Z') ? IRETURN : RETURN)
+            body.visitMaxs(0, 0)
+            body.visitEnd()
+        }
+        def hooks = { prefix, parameters, result, screens ->
+            method(prefix + 'Game', "(${parameters})${result}")
+            screens.each { screen -> method(prefix + 'GUI', "(${parameters}L${screen};)${result}") }
+        }
+        def mc = 'Lnet/minecraft/client/Minecraft;'
+        method('OSDHook', "(${mc})V")
+        method('OSDHook', "(${mc}Z)V")
+        hooks('OnTickIn', mc, 'V', ['cb', 'cf', 'cs', 'cy'])
+        hooks('OnTickIn', mc, 'Z', ['da', 'qr'])
+        hooks('OnTickIn', 'F' + mc, 'Z', ['qr', 'tm', 'xe', 'ug'])
+        hooks('onTickIn', 'F' + mc, 'Z', ['vl', 'vp', 'apm', 'apn', 'asw', 'aue', 'aul', 'axl', 'axr'])
+        hooks('onTickIn', 'FLatn;', 'Z', ['avv'])
+        hooks('onTickIn', 'FLats;', 'Z', ['awb'])
+        writer.visitEnd()
+        output.get().asFile.bytes = writer.toByteArray()
+    }
+}
+
+def artifact = tasks.register('modloaderJar', Jar) {
+    archiveClassifier = 'modloader'
+    from sourceSets.legacy.output
+    from(sourceSets.modloader.output) { exclude 'mod_Dinged.class' }
+    from callbacks
+    from 'LICENSE'
+}
+assemble.dependsOn artifact
+
+check.dependsOn tasks.register('verifyModloader') {
+    def archive = artifact.flatMap { it.archiveFile }
+    inputs.file(archive)
+    doLast {
+        new java.util.jar.JarFile(archive.get().asFile).withCloseable { jar ->
+            assert jar.getJarEntry('EarlyMenu.class')
+            assert jar.getJarEntry('dinged/Dinged.class')
+            assert !jar.getJarEntry('BaseMod.class')
+            assert !jar.getJarEntry('ModLoader.class')
+            def reader = new ClassReader(jar.getInputStream(jar.getJarEntry('mod_Dinged.class')))
+            assert reader.superName == 'BaseMod'
+            def signatures = [] as Set
+            reader.accept(new org.objectweb.asm.ClassVisitor(ASM9) {
+                org.objectweb.asm.MethodVisitor visitMethod(int access, String name, String desc,
+                        String signature, String[] exceptions) {
+                    signatures.add(name + desc)
+                    return null
+                }
+            }, ClassReader.SKIP_CODE)
+            assert signatures.containsAll(['Version()Ljava/lang/String;', 'getVersion()Ljava/lang/String;', 'load()V',
+                    'OSDHook(Lnet/minecraft/client/Minecraft;)V', 'OSDHook(Lnet/minecraft/client/Minecraft;Z)V',
+                    'OnTickInGame(Lnet/minecraft/client/Minecraft;)V', 'OnTickInGame(Lnet/minecraft/client/Minecraft;)Z',
+                    'onTickInGUI(FLatn;Lavv;)Z', 'onTickInGUI(FLats;Lawb;)Z'])
+        }
+    }
+}
