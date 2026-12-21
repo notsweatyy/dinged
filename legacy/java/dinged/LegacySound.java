@@ -165,7 +165,7 @@ final class LegacySound {
     }
 
     private static void playEarly(Object client, String choice, float volume) throws ReflectiveOperationException {
-        for (String field : new String[]{"field_71416_A", "field_3759", "A", "B", "C"}) {
+        for (String field : new String[]{"field_71416_A", "field_3759", "A", "B", "C", "z", "u", "v"}) {
             try {
                 Object manager = client.getClass().getField(field).get(client);
                 if (manager == null) continue;

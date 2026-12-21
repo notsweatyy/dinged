@@ -35,7 +35,7 @@ final class Client {
 
     void openConfig() throws ReflectiveOperationException {
         Object parent = screen.get(gui);
-        Object config = ConfigScreen.open(parent);
+        Object config = ConfigScreen.open(parent, true);
         if (config == parent) return;
         String setter = screen.getType().getName().equals("net.minecraft.class_437") ? "method_1507" : "setScreen";
         gui.getClass().getMethod(setter, screen.getType()).invoke(gui, config);

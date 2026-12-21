@@ -20,9 +20,13 @@ public final class ConfigScreen {
     }
 
     public static Object open(Object parent) {
+        return open(parent, false);
+    }
+
+    public static Object open(Object parent, boolean keepSoundFields) {
         Settings settings = Settings.load(Dinged.CONFIG);
         try {
-            return ClothScreen.create(parent, settings);
+            return ClothScreen.create(parent, settings, keepSoundFields);
         } catch (ClassNotFoundException ignored) {
         } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
             Dinged.LOG.log(Level.WARNING, "Could not build the Cloth Config screen", ex);

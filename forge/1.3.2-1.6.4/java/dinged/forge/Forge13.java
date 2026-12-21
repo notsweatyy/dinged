@@ -6,6 +6,7 @@ import cpw.mods.fml.common.TickType;
 import cpw.mods.fml.common.event.FMLInitializationEvent;
 import cpw.mods.fml.common.registry.TickRegistry;
 import dinged.Dinged;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.sound.SoundLoadEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.ForgeSubscribe;
@@ -26,8 +27,25 @@ public final class Forge13 implements ITickHandler {
             client = handler.getMethod("getClient").invoke(handler.getMethod("instance").invoke(null));
             TickRegistry.class.getMethod("registerTickHandler", ITickHandler.class, side.getClass()).invoke(null, this, side);
             MinecraftForge.EVENT_BUS.register(this);
+            if (hasTextureStitchEvent()) MinecraftForge.EVENT_BUS.register(new TextureListener());
         } catch (ReflectiveOperationException | LinkageError ex) {
             Dinged.LOG.log(Level.WARNING, "Could not register the Forge client tick", ex);
+        }
+    }
+
+    private static boolean hasTextureStitchEvent() {
+        try {
+            Class.forName("net.minecraftforge.client.event.TextureStitchEvent$Post");
+            return true;
+        } catch (ClassNotFoundException earlier) {
+            return false;
+        }
+    }
+
+    public static final class TextureListener {
+        @ForgeSubscribe
+        public void texturesReady(TextureStitchEvent.Post event) {
+            Dinged.reload();
         }
     }
 

@@ -120,6 +120,7 @@ def verifyJar = tasks.register('verifyJar') {
 check.dependsOn verifyJar
 
 apply from: 'legacy.gradle'
+apply from: 'modloader/adapter.gradle'
 
 publishing {
     publications {

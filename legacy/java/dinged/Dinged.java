@@ -20,7 +20,7 @@ public final class Dinged implements Notifications.Listener {
     private final Notifications notifications = new Notifications(this);
     private final boolean legacyFabric;
     private final boolean beta;
-    private final boolean waitForStartup;
+    private final boolean waitForEngine;
     private Startup startup;
     private Notification pending;
     private final Object minecraft;
@@ -30,25 +30,41 @@ public final class Dinged implements Notifications.Listener {
     private final Field player;
     private final Field server;
     private final Field earlySettings;
+    private final EarlyReload earlyReload;
     private final Method remote;
 
     Dinged(Object minecraft, Path directory) throws ReflectiveOperationException {
         this.minecraft = minecraft;
         this.directory = directory;
         Field gui = field("field_71462_r", "field_3816", "field_2816", "currentScreen");
-        if (gui == null && applet("B")) {
+        String type = minecraft.getClass().getName();
+        if (gui == null && (type.equals("atn") || type.equals("ats"))) {
+            boolean first = type.equals("atn");
+            earlySettings = field(first ? "t" : "u");
+            screen = field(first ? "m" : "n");
+            world = field(first ? "e" : "f");
+            player = field(first ? "g" : "h");
+            server = field(first ? "Y" : "Z");
+        } else if (gui == null && applet("B")) {
             earlySettings = field("A");
             screen = field("s");
             world = field("f");
             player = field("h");
             server = null;
-        } else if (gui == null && (applet("z") || applet("A"))) {
+        } else if (gui == null && (clientField("P") || clientField("R"))) {
             boolean before15 = applet("z");
             earlySettings = field(before15 ? "y" : "z");
             screen = field(before15 ? "r" : "s");
             world = field("e");
             player = field("g");
             server = field(before15 ? "Z" : "ab");
+        } else if (gui == null && (applet("y") || applet("z") || applet("A"))) {
+            boolean later = applet("A");
+            earlySettings = field(later ? "z" : applet("y") ? "x" : "y");
+            screen = field(later ? "r" : clientField("a") ? "q" : "p");
+            world = field(later ? "f" : "e");
+            player = field(later ? "h" : "g");
+            server = null;
         } else {
             earlySettings = field("field_71416_A") != null ? field("field_71474_y") : null;
             screen = gui;
@@ -56,11 +72,12 @@ public final class Dinged implements Notifications.Listener {
             player = field("field_71439_g", "field_10310", "field_3805", "field_2806", "thePlayer", "player");
             server = field("field_71437_Z", "field_3784", "theIntegratedServer", "integratedServer");
         }
-        remote = server == null ? remoteCheck() : null;
+        earlyReload = gui == null && earlySettings != null ? EarlyReload.create(earlySettings) : null;
         if (screen == null || world == null || player == null) throw new NoSuchFieldException("Unknown Minecraft fields");
+        remote = server == null ? remoteCheck() : null;
         legacyFabric = screen.getName().equals("field_3816");
         beta = screen.getName().equals("field_2816") || screen.getName().equals("currentScreen");
-        waitForStartup = screen.getName().equals("field_71462_r") && earlySettings == null;
+        waitForEngine = screen.getName().equals("field_71462_r") && earlySettings == null;
         Settings.load(directory);
     }
 
@@ -69,8 +86,21 @@ public final class Dinged implements Notifications.Listener {
         return candidate != null && candidate.getType().getName().equals("net.minecraft.client.MinecraftApplet");
     }
 
+    private boolean clientField(String name) {
+        for (Class<?> type = minecraft.getClass(); type != null; type = type.getSuperclass()) {
+            if (!type.getName().equals("net.minecraft.client.Minecraft")) continue;
+            try {
+                return type.getDeclaredField(name).getType() == type;
+            } catch (NoSuchFieldException ignored) {
+                return false;
+            }
+        }
+        return false;
+    }
+
     private Method remoteCheck() {
-        for (String name : new String[]{"method_2138", "isWorldRemote", "isMultiplayerWorld", "l"}) {
+        String check = "p".equals(screen.getName()) ? "j" : "q".equals(screen.getName()) ? "k" : "l";
+        for (String name : new String[]{"method_2138", "isWorldRemote", "isMultiplayerWorld", check}) {
             try {
                 return minecraft.getClass().getMethod(name);
             } catch (NoSuchMethodException ignored) {
@@ -117,6 +147,7 @@ public final class Dinged implements Notifications.Listener {
     void update(boolean reload) throws ReflectiveOperationException {
         Object current = screen.get(minecraft);
         boolean inWorld = world.get(minecraft) != null;
+        if (earlyReload != null) reload |= earlyReload.poll(earlySettings.get(minecraft), inWorld && current == null);
         boolean local = server != null ? server.get(minecraft) != null
                 : inWorld && remote != null && Boolean.FALSE.equals(remote.invoke(minecraft));
         notifications.tick(reload, current != null, inWorld, player.get(minecraft) != null, local);
@@ -136,21 +167,13 @@ public final class Dinged implements Notifications.Listener {
 
     public static void openConfig() {
         if (disabled) return;
-        try {
-            Class.forName("cc.polyfrost.oneconfig.config.Config", false, Dinged.class.getClassLoader());
-            Class.forName("dinged.forge.OneSettings").getMethod("open", Path.class).invoke(null, CONFIG);
-            return;
-        } catch (ClassNotFoundException ignored) {
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
-            LOG.log(Level.WARNING, "Could not open OneConfig", ex);
-        }
         ConfigEditor.open(Settings.load(CONFIG));
     }
 
     @Override
     public void accept(Notification event) {
         if (pending != null && event == Notification.RESOURCES) return;
-        if (waitForStartup && event == Notification.GAME) {
+        if (waitForEngine && (event == Notification.GAME || event == Notification.RESOURCES)) {
             waitForSound(event);
             return;
         }
@@ -171,15 +194,15 @@ public final class Dinged implements Notifications.Listener {
         String choice = config.sound(event);
         Path clip = config.findSound(choice);
         int volume = config.volume;
-        if (event == Notification.GAME && earlySettings != null
+        if ((event == Notification.GAME || event == Notification.RESOURCES || earlyReload != null) && earlySettings != null
                 && (Settings.DEFAULT.equals(choice) || "minecraft:random.orb".equals(choice))) {
             volume = LegacySound.startupVolume(minecraft, earlySettings, volume);
             if (volume == 0) {
-                LOG.info("Startup ding muted by Minecraft sound volume");
+                LOG.info("Ding muted by Minecraft sound volume");
                 return;
             }
             clip = startupOrb();
-            if (clip == null) LOG.info("Orb sound unavailable, using the built-in startup chime");
+            if (clip == null) LOG.info("Orb sound unavailable, using the built-in chime");
         } else if (beta && !choice.contains(":")) {
             if (clip == null) clip = LegacySound.betaDing(Paths.get("resources"));
         } else if (clip == null) {
@@ -201,7 +224,8 @@ public final class Dinged implements Notifications.Listener {
     }
 
     Path startupOrb() {
-        Field assets = field("field_110446_Y");
+        String type = minecraft.getClass().getName();
+        Field assets = field(type.equals("atn") ? "Z" : type.equals("ats") ? "aa" : "field_110446_Y");
         if (assets != null) {
             try {
                 Object path = assets.get(minecraft);

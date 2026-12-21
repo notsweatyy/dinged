@@ -1,6 +1,8 @@
 package dinged.forge;
 
 import cc.polyfrost.oneconfig.config.Config;
+import cc.polyfrost.oneconfig.config.annotations.Info;
+import cc.polyfrost.oneconfig.config.data.InfoType;
 import cc.polyfrost.oneconfig.config.annotations.Slider;
 import cc.polyfrost.oneconfig.config.annotations.Switch;
 import cc.polyfrost.oneconfig.config.annotations.Text;
@@ -16,27 +18,30 @@ public final class OneSettings extends Config {
     private final transient Path directory;
     private transient Settings previous;
 
+    @Info(text = Settings.HELP, type = InfoType.INFO, size = 2)
+    public boolean help;
+
     @Slider(name = "Volume", min = 0, max = 100, step = 1)
     public int volume;
 
     @Switch(name = "Game loaded")
     public boolean game;
-    @Text(name = "Startup sound", description = Settings.HELP)
+    @Text(name = "Startup sound")
     public String gameSound;
 
     @Switch(name = "World loaded")
     public boolean world;
-    @Text(name = "World sound", description = Settings.HELP)
+    @Text(name = "World sound")
     public String worldSound;
 
     @Switch(name = "World saved")
     public boolean saveWorld;
-    @Text(name = "Save sound", description = Settings.HELP)
+    @Text(name = "Save sound")
     public String saveSound;
 
     @Switch(name = "Resources reloaded")
     public boolean resources;
-    @Text(name = "Reload sound", description = Settings.HELP)
+    @Text(name = "Reload sound")
     public String resourcesSound;
 
     private OneSettings(Path directory) {
@@ -44,15 +49,18 @@ public final class OneSettings extends Config {
         this.directory = directory;
         load();
         initialize();
-        hideIf("gameSound", () -> !game);
-        hideIf("worldSound", () -> !world);
-        hideIf("saveSound", () -> !saveWorld);
-        hideIf("resourcesSound", () -> !resources);
+        addDependency("gameSound", "game");
+        addDependency("worldSound", "world");
+        addDependency("saveSound", "saveWorld");
+        addDependency("resourcesSound", "resources");
     }
 
-    public static void open(Path directory) {
+    static void register(Path directory) {
         if (instance == null) instance = new OneSettings(directory);
-        else instance.load();
+    }
+
+    static void open() {
+        instance.load();
         instance.openGui();
     }
 

@@ -4,7 +4,8 @@ import dinged.Dinged;
 
 import java.lang.reflect.Method;
 
-public final class OneConfigMenu {
+public final class
+OneConfigMenu {
     public static void register(Object context) throws ReflectiveOperationException {
         Class<?> tree = Class.forName("org.polyfrost.oneconfig.api.config.v1.Tree");
         Class<?> manager = Class.forName("org.polyfrost.oneconfig.api.config.v1.ConfigManager");

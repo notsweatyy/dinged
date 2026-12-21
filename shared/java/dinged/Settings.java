@@ -13,6 +13,8 @@ import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Properties;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.Set;
 import java.util.logging.Level;
 import java.nio.file.DirectoryStream;
@@ -20,9 +22,9 @@ import java.util.TreeSet;
 
 public final class Settings {
     public static final String DEFAULT = "Default";
-    public static final String HELP = "Put .ogg or .wav files in config/dinged/sounds/.";
-    private static final String GUIDE = HELP + "\nEach Sound setting accepts a filename like bell.ogg, a sound ID such as "
-            + "minecraft:block.note_block.pling, or Default for the normal ding.\nVolume is 0 to 100. Use true or false to switch events on or off.";
+    public static final String HELP = "Put .ogg or .wav files in config/dinged/sounds/";
+    private static final String GUIDE = HELP + "\ne.g. bell.ogg, or use a sound ID such as "
+            + "minecraft:block.note_block.pling, or use Default for the normal ding.\nYou can set the volume from 0 to 100, and use true or false to switch them on or off.";
 
     private final Path directory;
     private final EnumSet<Notification> enabled = EnumSet.allOf(Notification.class);
@@ -120,14 +122,18 @@ public final class Settings {
     }
 
     public void save() {
-        Properties values = new Properties();
-        values.setProperty("volume", Integer.toString(volume));
+        Map<String, String> values = new TreeMap<>();
+        values.put("volume", Integer.toString(volume));
         for (Notification event : Notification.values()) {
-            values.setProperty(event.key, Boolean.toString(selected(event)));
-            values.setProperty(event.key + "Sound", sound(event));
+            values.put(event.key, Boolean.toString(selected(event)));
+            values.put(event.key + "Sound", sound(event));
         }
         try (Writer writer = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
-            values.store(writer, GUIDE);
+            writer.write("#" + GUIDE.replace("\n", "\n#") + "\n");
+            for (Map.Entry<String, String> entry : values.entrySet()) {
+                String value = entry.getValue().replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n");
+                writer.write(entry.getKey() + "=" + value + "\n");
+            }
         } catch (IOException ex) {
             Dinged.LOG.log(Level.WARNING, "Could not save Dinged settings", ex);
         }

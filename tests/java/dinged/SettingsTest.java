@@ -41,6 +41,19 @@ class SettingsTest {
     }
 
     @Test
+    void savesInModernKeyOrderAndEscapesProperties() throws Exception {
+        Settings config = Settings.load(directory);
+        config.setSound(Notification.GAME, "bell\\test\nworldSaved=false");
+        config.save();
+        assertEquals(config.sound(Notification.GAME), Settings.load(directory).sound(Notification.GAME));
+        assertTrue(Settings.load(directory).selected(Notification.SAVE));
+        String[] keys = Files.readAllLines(config.file()).stream().filter(line -> !line.startsWith("#"))
+                .map(line -> line.split("=")[0]).toArray(String[]::new);
+        assertArrayEquals(new String[]{"gameLoaded", "gameLoadedSound", "resourcesLoaded", "resourcesLoadedSound",
+                "volume", "worldLoaded", "worldLoadedSound", "worldSaved", "worldSavedSound"}, keys);
+    }
+
+    @Test
     void onlySelectsLocalClips() throws Exception {
         Settings config = Settings.load(directory);
         assertNull(config.findSound("Default"));

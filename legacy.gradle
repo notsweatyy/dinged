@@ -42,6 +42,7 @@ configurations.legacyTestRuntimeOnly.extendsFrom configurations.testRuntimeOnly
 
 dependencies {
     legacyTestImplementation sourceSets.legacy.output
+    legacyCompileOnly sourceSets.forgeApi.output
     legacyCompileOnly 'com.paulscode:codecjorbis:20101023@jar'
     legacyCompileOnly 'com.paulscode:soundsystem:20120107@jar'
 }
@@ -74,6 +75,12 @@ def forgeMetadata = { String id ->
             mod.version = modVersion
             def info
             if (id == 'forge11') {
+                mod.modid = 'mod_Dinged'
+                mod.authors = mod.remove('authorList')
+                mod.credits = ''
+                mod.updateUrl = ''
+                mod.parent = ''
+                mod.screenshots = []
                 info = [mod]
             } else if (id == 'forge13Legacy') {
                 info = [version: modVersion, modinfoversion: 2, modlist: [mod]]
@@ -83,6 +90,21 @@ def forgeMetadata = { String id ->
             def json = groovy.json.JsonOutput.toJson(info)
             output.get().asFile.setText(groovy.json.JsonOutput.prettyPrint(json), 'UTF-8')
         }
+    }
+}
+
+def smallLogo = tasks.register('smallForgeLogo') {
+    def source = file('common/resources/dinged.png')
+    def logo = layout.buildDirectory.file('generated/forge11/dinged.png')
+    inputs.file(source)
+    outputs.file(logo)
+    doLast {
+        def image = javax.imageio.ImageIO.read(source)
+        def result = new java.awt.image.BufferedImage(32, 32, java.awt.image.BufferedImage.TYPE_INT_ARGB)
+        def graphics = result.createGraphics()
+        graphics.drawImage(image.getScaledInstance(32, 32, java.awt.Image.SCALE_AREA_AVERAGING), 0, 0, null)
+        graphics.dispose()
+        javax.imageio.ImageIO.write(result, 'png', logo.get().asFile)
     }
 }
 
@@ -104,7 +126,7 @@ def adapter = { String id, String folder, String classifier, String dependency -
         from sourceSets.legacy.output
         from src.output
         from 'LICENSE'
-        from 'common/resources/dinged.png'
+        from(id == 'forge11' ? smallLogo : 'common/resources/dinged.png')
         if (metadata != null) {
             from 'forge/legacy/resources'
             from metadata
@@ -126,14 +148,21 @@ def adapter = { String id, String folder, String classifier, String dependency -
                     def mods = id == 'forge11' ? root : root[id == 'forge13Legacy' ? 'modlist' : 'modList']
                     assert mods.size() == 1
                     def info = mods[0]
-                    assert info.modid == 'dinged'
+                    assert info.modid == (id == 'forge11' ? 'mod_Dinged' : 'dinged')
+                    if (id == 'forge11') {
+                        assert info.authors == ['on9chai']
+                        assert info.keySet().containsAll(['credits', 'updateUrl', 'parent', 'screenshots'])
+                        assert jar.getJarEntry(info.modid + '.class')
+                        def icon = javax.imageio.ImageIO.read(jar.getInputStream(jar.getJarEntry(info.logoFile)))
+                        assert icon.width == 32 && icon.height == 32
+                    }
                     assert info.version == expectedVersion
                     assert info.url == 'https://github.com/notsweatyy/dinged'
                     assert info.description == 'a mod that dings when it done loading stuff'
                     assert jar.getJarEntry(info.logoFile)
                     assert jar.getJarEntry('pack.mcmeta')
                     assert !jar.entries().any { it.name == 'BaseMod.class' || it.name.startsWith('cc/polyfrost/') ||
-                            it.name.startsWith('net/') || it.name.startsWith('cpw/') }
+                            it.name.startsWith('net/') || it.name.startsWith('cpw/') || it.name.startsWith('org/lwjgl/') }
                     if (id in ['forge17', 'forge18']) {
                         assert jar.getJarEntry('dinged/forge/GuiFactory.class')
                         assert jar.getJarEntry('dinged/forge/SettingsScreen.class')
@@ -156,6 +185,8 @@ adapter('forge13Legacy', 'forge/1.3.2-1.6.4', 'forge-1.3.2-1.6.4',
 adapter('forge11', 'forge/1.1-1.2.5', 'forge-1.1-1.2.5', null)
 sourceSets.forge11.compileClasspath += sourceSets.forgeApi.output
 dependencies.add('legacyTestImplementation', sourceSets.forge11.output)
+dependencies.add('legacyTestImplementation', sourceSets.forge17.output)
+dependencies.add('legacyTestImplementation', sourceSets.forge18.output)
 dependencies.add('legacyTestImplementation', sourceSets.forgeApi.output)
 
 def mixin = 'net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7@jar'

@@ -12,7 +12,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 final class ClothScreen {
-    static Object create(Object parent, Settings config) throws ReflectiveOperationException {
+    static Object create(Object parent, Settings config, boolean keepSoundFields) throws ReflectiveOperationException {
         Class<?> api = Class.forName("me.shedaniel.clothconfig2.api.ConfigBuilder");
         Object builder = api.getMethod("create").invoke(null);
         if (parent != null) call(builder, "setParentScreen", parent);
@@ -41,7 +41,7 @@ final class ClothScreen {
             } catch (NoSuchMethodException ignored) {
                 sound = call(entries, "startStrField", label, config.sound(event));
             }
-            showWhenEnabled(sound, toggle);
+            linkToggle(sound, toggle, keepSoundFields);
             add(category, sound, Settings.DEFAULT, name -> config.setSound(event, name));
         }
         description(entries, category, "Custom sounds", 0xFFFFD681);
@@ -67,12 +67,12 @@ final class ClothScreen {
         }
     }
 
-    private static void showWhenEnabled(Object sound, Object toggle) throws ReflectiveOperationException {
+    private static void linkToggle(Object sound, Object toggle, boolean keepSoundFields) throws ReflectiveOperationException {
         try {
             Class<?> requirement = Class.forName("me.shedaniel.clothconfig2.api.Requirement");
             Class<?> holder = Class.forName("me.shedaniel.clothconfig2.api.ValueHolder");
             Object enabled = requirement.getMethod("isTrue", holder).invoke(null, toggle);
-            call(sound, "setDisplayRequirement", enabled);
+            call(sound, keepSoundFields ? "setRequirement" : "setDisplayRequirement", enabled);
         } catch (ClassNotFoundException | NoSuchMethodException ignored) {
         }
     }

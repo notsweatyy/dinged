@@ -1,6 +1,7 @@
 package dinged.forge;
 
 import dinged.Dinged;
+import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.event.sound.SoundLoadEvent;
 import net.minecraftforge.common.MinecraftForge;
 import cpw.mods.fml.common.FMLCommonHandler;
@@ -26,6 +27,11 @@ public final class Forge17 {
 
     @SubscribeEvent
     public void reload(SoundLoadEvent event) {
+        Dinged.reload();
+    }
+
+    @SubscribeEvent
+    public void texturesReady(TextureStitchEvent.Post event) {
         Dinged.reload();
     }
 }

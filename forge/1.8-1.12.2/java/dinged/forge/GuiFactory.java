@@ -12,7 +12,7 @@ public final class GuiFactory implements IModGuiFactory {
     }
 
     public Class<? extends GuiScreen> mainConfigGuiClass() {
-        return SettingsScreen.class;
+        return ConfigMenu.available() ? ConfigMenu.class : SettingsScreen.class;
     }
 
     public boolean hasConfigGui() {
@@ -20,7 +20,7 @@ public final class GuiFactory implements IModGuiFactory {
     }
 
     public GuiScreen createConfigGui(GuiScreen parent) {
-        return new SettingsScreen(parent);
+        return ConfigMenu.available() ? new ConfigMenu(parent) : new SettingsScreen(parent);
     }
 
     public Set<RuntimeOptionCategoryElement> runtimeGuiCategories() {
