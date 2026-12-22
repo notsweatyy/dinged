@@ -40,10 +40,10 @@ Dinged also skips its startup sound when it detects startup sound from [Ding](ht
 
 yeah this ding mod is over the top
 
-| Loader | Target Minecraft versions |
-|---|---|
+| Loader  | Target Minecraft versions |
+|---------|---|
 | [Ornithe](https://ornithemc.net/) | Pre-Classic through 1.14.4 |
-| Rift | 1.13–1.13.2 |
+| [Rift](https://github.com/DimensionalDevelopment/Rift) | 1.13–1.13.2 |
 | [LiteLoader](https://www.liteloader.com/download) | 1.3.2–1.12.2 |
-| NilLoader | b1.7.3–1.8.9 initially, starting with the endpoints |
+| [NilLoader](https://git.sleeping.town/exa/NilLoader) | b1.7.3–1.8.9 initially, starting with the endpoints |
 | Java Agent | rd-132211 through the latest Java Edition release |
