@@ -21,6 +21,10 @@ public final class mod_Dinged extends BaseMod {
     }
 
     public void load() {
+        if (EarlyMenu.needsWatcher(BaseMod.class)) {
+            EarlyMenu.startWatching();
+            return;
+        }
         try {
             ModLoader.setInGameHook(this, true, true);
             ModLoader.setInGUIHook(this, true, false);

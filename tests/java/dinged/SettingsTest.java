@@ -41,7 +41,7 @@ class SettingsTest {
     }
 
     @Test
-    void savesInModernKeyOrderAndEscapesProperties() throws Exception {
+    void savesVolumeThenEachEventAndItsSoundAndEscapesProperties() throws Exception {
         Settings config = Settings.load(directory);
         config.setSound(Notification.GAME, "bell\\test\nworldSaved=false");
         config.save();
@@ -49,8 +49,26 @@ class SettingsTest {
         assertTrue(Settings.load(directory).selected(Notification.SAVE));
         String[] keys = Files.readAllLines(config.file()).stream().filter(line -> !line.startsWith("#"))
                 .map(line -> line.split("=")[0]).toArray(String[]::new);
-        assertArrayEquals(new String[]{"gameLoaded", "gameLoadedSound", "resourcesLoaded", "resourcesLoadedSound",
-                "volume", "worldLoaded", "worldLoadedSound", "worldSaved", "worldSavedSound"}, keys);
+        assertArrayEquals(new String[]{"volume", "gameLoaded", "gameLoadedSound", "worldLoaded", "worldLoadedSound",
+                "worldSaved", "worldSavedSound", "resourcesLoaded", "resourcesLoadedSound"}, keys);
+    }
+
+    @Test
+    void migratesOnlyGeneratedAlphabeticalFiles() throws Exception {
+        Settings config = Settings.load(directory);
+        config.volume = 38;
+        config.setSound(Notification.WORLD, "bells.ogg");
+        config.save();
+        java.util.List<String> ordered = Files.readAllLines(config.file());
+        java.util.List<String> old = Files.readAllLines(config.file());
+        java.util.Collections.sort(old.subList(3, old.size()));
+        Files.write(config.file(), old);
+        Settings.load(directory);
+        assertEquals(ordered, Files.readAllLines(config.file()));
+        old.add("# personal note");
+        Files.write(config.file(), old);
+        Settings.load(directory);
+        assertEquals(old, Files.readAllLines(config.file()));
     }
 
     @Test

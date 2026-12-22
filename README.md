@@ -6,28 +6,27 @@ A mod that dings when it done loading stuff, basically [iChun’s Ding](https://
 
 ## Install
 
-| Loader                  | Minecraft             | File       |
-|-------------------------|-----------------------|------------|
-| Fabric                  | 1.14+                 | `.jar`     |
-| NeoForge                | 1.20.2+               | `.jar`     |
-| Forge                   | 1.13.2+               | `.jar`     |
-| Quilt                   | 1.14.4+               | `.jar`     |
-| Babric / BTA            | b1.7.3 or BTA 7.x–8.x | `-babric-bta.jar` |
-| Forge (using modloader) | 1.1 and 1.2.3–1.2.5   | `-forge-1.1-1.2.5.jar` |
-| Risugami’s ModLoader    | a1.1.2_01–1.6.2 (experimental) | `-modloader.jar` |
+| Loader                  | Minecraft             | File                     |
+|-------------------------|-----------------------|--------------------------|
+| Fabric                  | 1.14+                 | `.jar`                   |
+| NeoForge                | 1.20.2+               | `.jar`                   |
+| Forge                   | 1.13.2+               | `.jar`                   |
+| Quilt                   | 1.14.4+               | `.jar`                   |
+| Forge                   | 1.8–1.12.2            | `-forge-1.8-1.12.2.jar`  |
+| Forge                   | 1.7.2 and 1.7.10      | `-forge-1.7.x.jar`       |
+| Forge (using modloader) | 1.1 and 1.2.3–1.2.5   | `-forge-1.1-1.2.5.jar`   |
 | Forge                   | 1.3.2–1.6.4           | `-forge-1.3.2-1.6.4.jar` |
-| Forge                   | 1.7.2 and 1.7.10      | `-forge-1.7.x.jar` |
-| Forge                   | 1.8–1.12.2            | `-forge-1.8-1.12.2.jar` |
-| Legacy Fabric           | 1.3–1.13.2            | `-legacy-fabric.jar` |
+| Babric / BTA            | b1.7.3 or BTA 7.x–8.x | `-babric-bta.jar`        |
+| Legacy Fabric           | 1.3–1.13.2            | `-legacy-fabric.jar`     |
+| Risugami’s ModLoader    | a1.1.2_01–1.6.2       | `-modloader.jar`|
 
-For standalone Risugami’s ModLoader, use Java 8. On early versions that scan only the Minecraft jar, install Dinged as a jar mod. If you use Forge, install only the matching Forge build.
+For Risugami’s ModLoader on a1.1.2_01 to b1.4_01, the mod can only be installed by merging it to minecraft.jar. You can just put it in the mod folder for b1.5_01 and onwards.
 
-Please note that legacy fabric 1.7.9 has a mapping issue in the loader, so the mod doesn't work.
+Please note that legacy fabric 1.7.9 has a mapping issue in the loader, so the mod doesn't work on that version only.
 
 For BTA, it uses a built-in ding if the assets hasn’t downloaded yet.
 
-To change settings, edit `config/dinged/dinged.properties` to change the volume or sounds. Put custom .ogg or .wav files in `config/dinged/sounds/`. 
-
+To change settings, edit `config/dinged/dinged.properties` to change the volume or sounds. You can add custom sounds by adding .ogg or .wav in `config/dinged/sounds/`. 
 
 Supports:
 
@@ -35,5 +34,16 @@ Supports:
 - [OneConfig](https://modrinth.com/mod/oneconfig)
 - [Glass Config API](https://modrinth.com/mod/glass-config-api)
 
-
 Dinged also skips its startup sound when it detects startup sound from [Ding](https://modrinth.com/mod/ding) or [Modern UI](https://modrinth.com/mod/modern-ui) (as they are the only ones that I could think of).
+
+## Planned loader support
+
+yeah this ding mod is over the top
+
+| Loader | Target Minecraft versions |
+|---|---|
+| [Ornithe](https://ornithemc.net/) | Pre-Classic through 1.14.4 |
+| Rift | 1.13–1.13.2 |
+| [LiteLoader](https://www.liteloader.com/download) | 1.3.2–1.12.2 |
+| NilLoader | b1.7.3–1.8.9 initially, starting with the endpoints |
+| Java Agent | rd-132211 through the latest Java Edition release |

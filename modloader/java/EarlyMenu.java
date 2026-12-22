@@ -2,50 +2,91 @@ import dinged.Dinged;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
-import java.util.logging.Level;
+import java.util.concurrent.TimeUnit;
 
 final class EarlyMenu extends Thread {
-    private static volatile Object client;
-    private final Thread game;
+    private static volatile EarlyMenu watcher;
+    private volatile Object client;
+    private volatile Thread game;
 
-    private EarlyMenu() {
+    private EarlyMenu(Object minecraft) {
         super("Dinged menu watcher");
         setDaemon(true);
-        game = Thread.currentThread();
+        if (minecraft != null) {
+            game = Thread.currentThread();
+            client = minecraft;
+        }
     }
 
-    static void startWatching() {
-        new EarlyMenu().start();
+    static boolean needsWatcher(Class<?> baseMod) {
+        for (Method method : baseMod.getDeclaredMethods()) {
+            if (!method.getName().equals("onTickInGUI")) continue;
+            Class<?>[] parameters = method.getParameterTypes();
+            if (parameters.length != 3) continue;
+            String screen = parameters[2].getName();
+            return screen.equals("apn") || screen.equals("asw") || screen.equals("aue")
+                    || screen.equals("avv") || screen.equals("awb");
+        }
+        return false;
+    }
+
+    static synchronized void startWatching() {
+        if (watcher != null) return;
+        Object minecraft = null;
+        try {
+            minecraft = ModLoader.class.getMethod("getMinecraftInstance").invoke(null);
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+        }
+        if (minecraft != null) SoundStartup.beforeReload(minecraft);
+        watcher = new EarlyMenu(minecraft);
+        watcher.start();
     }
 
     static void observe(Object minecraft) {
-        client = minecraft;
+        EarlyMenu current = watcher;
+        if (current != null && current.client == null && minecraft != null) {
+            current.game = Thread.currentThread();
+            current.client = minecraft;
+        }
     }
 
-    private Object findClient() throws ReflectiveOperationException {
-        try {
-            Method getter = ModLoader.class.getMethod("getMinecraftInstance");
-            Object instance = getter.invoke(null);
-            if (instance != null) return instance;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+    static Thread findGameThread(Field target, Class<?> type) throws IllegalAccessException {
+        for (Thread thread : Thread.getAllStackTraces().keySet()) {
+            if (thread.isAlive() && type.isInstance(target.get(thread))) return thread;
         }
-        Field target = Thread.class.getDeclaredField("target");
-        target.setAccessible(true);
-        Object task = target.get(game);
-        return Class.forName("net.minecraft.client.Minecraft").isInstance(task) ? task : null;
+        return null;
+    }
+
+    private void awaitClient() throws InterruptedException {
+        if (client != null) return;
+        long start = System.nanoTime();
+        try {
+            Field target = Thread.class.getDeclaredField("target");
+            target.setAccessible(true);
+            Class<?> type = Class.forName("net.minecraft.client.Minecraft", false, getClass().getClassLoader());
+            while (client == null && System.nanoTime() - start < TimeUnit.SECONDS.toNanos(60)) {
+                Thread thread = findGameThread(target, type);
+                if (thread != null) {
+                    game = thread;
+                    client = target.get(thread);
+                }
+                if (client == null) Thread.sleep(100);
+            }
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
+            while (client == null && System.nanoTime() - start < TimeUnit.SECONDS.toNanos(60)) Thread.sleep(100);
+        }
     }
 
     @Override
     public void run() {
         try {
-            Object found = findClient();
-            if (found != null) client = found;
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ex) {
-            Dinged.LOG.log(Level.FINE, "Waiting for ModLoader's HUD callback", ex);
-        }
-        try {
+            awaitClient();
+            if (client == null) {
+                Dinged.LOG.warning("Could not find the ModLoader client. Use Java 8 and check the jar mod installation.");
+                return;
+            }
             while (game.isAlive()) {
-                if (client != null) Dinged.tick(client);
+                Dinged.tick(client);
                 Thread.sleep(50);
             }
         } catch (InterruptedException stopped) {

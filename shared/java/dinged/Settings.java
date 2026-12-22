@@ -1,24 +1,24 @@
 package dinged;
 
 import java.io.IOException;
-import java.io.Reader;
-import java.io.Writer;
+import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Locale;
-import java.util.Properties;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.Properties;
 import java.util.Set;
-import java.util.logging.Level;
-import java.nio.file.DirectoryStream;
+import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.logging.Level;
 
 public final class Settings {
     public static final String DEFAULT = "Default";
@@ -26,6 +26,7 @@ public final class Settings {
     private static final String GUIDE = HELP + "\ne.g. bell.ogg, or use a sound ID such as "
             + "minecraft:block.note_block.pling, or use Default for the normal ding.\nYou can set the volume from 0 to 100, and use true or false to switch them on or off.";
 
+    private static final String HEADER = "#" + GUIDE.replace("\n", "\n#") + "\n";
     private final Path directory;
     private final EnumSet<Notification> enabled = EnumSet.allOf(Notification.class);
     private final EnumMap<Notification, String> sounds = new EnumMap<>(Notification.class);
@@ -44,9 +45,8 @@ public final class Settings {
                 return config;
             }
             Properties values = new Properties();
-            try (Reader reader = Files.newBufferedReader(config.file(), StandardCharsets.UTF_8)) {
-                values.load(reader);
-            }
+            String contents = new String(Files.readAllBytes(config.file()), StandardCharsets.UTF_8);
+            values.load(new StringReader(contents));
             String legacy = values.getProperty("sound", DEFAULT).trim();
             if (legacy.isEmpty()) {
                 if (config.findSound("ding.ogg") != null) legacy = "ding.ogg";
@@ -58,7 +58,10 @@ public final class Settings {
             }
             int volume = Integer.parseInt(values.getProperty("volume", "100").trim());
             config.volume = Math.max(0, Math.min(100, volume));
-            if (values.containsKey("sound")) config.save();
+            String normalized = contents.replace("\r\n", "\n");
+            boolean alphabetical = normalized.startsWith(HEADER + "gameLoaded=")
+                    && normalized.equals(format(new TreeMap<>(config.entries())));
+            if (values.containsKey("sound") || alphabetical) config.save();
         } catch (IOException | IllegalArgumentException ex) {
             Dinged.LOG.log(Level.WARNING, "Could not read all Dinged settings", ex);
         }
@@ -121,19 +124,28 @@ public final class Settings {
         }
     }
 
-    public void save() {
-        Map<String, String> values = new TreeMap<>();
+    private Map<String, String> entries() {
+        Map<String, String> values = new LinkedHashMap<>();
         values.put("volume", Integer.toString(volume));
         for (Notification event : Notification.values()) {
             values.put(event.key, Boolean.toString(selected(event)));
             values.put(event.key + "Sound", sound(event));
         }
-        try (Writer writer = Files.newBufferedWriter(file(), StandardCharsets.UTF_8)) {
-            writer.write("#" + GUIDE.replace("\n", "\n#") + "\n");
-            for (Map.Entry<String, String> entry : values.entrySet()) {
-                String value = entry.getValue().replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n");
-                writer.write(entry.getKey() + "=" + value + "\n");
-            }
+        return values;
+    }
+
+    private static String format(Map<String, String> values) {
+        StringBuilder text = new StringBuilder(HEADER);
+        for (Map.Entry<String, String> entry : values.entrySet()) {
+            String value = entry.getValue().replace("\\", "\\\\").replace("\r", "\\r").replace("\n", "\\n");
+            text.append(entry.getKey()).append('=').append(value).append('\n');
+        }
+        return text.toString();
+    }
+
+    public void save() {
+        try {
+            Files.write(file(), format(entries()).getBytes(StandardCharsets.UTF_8));
         } catch (IOException ex) {
             Dinged.LOG.log(Level.WARNING, "Could not save Dinged settings", ex);
         }
