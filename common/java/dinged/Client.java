@@ -29,7 +29,8 @@ final class Client {
     void tick(boolean reloaded) throws IllegalAccessException {
         Object current = overlay == null ? null : overlay.get(gui);
         if (current != null && !isReload(current.getClass())) return;
-        notifications.tick(reloaded || current != null, screen.get(gui) != null, world.get(minecraft) != null,
+        boolean blocked = Notifications.blocksJoin(screen.get(gui), "net.minecraft.class_433");
+        notifications.tick(reloaded || current != null, blocked, world.get(minecraft) != null,
                 player.get(minecraft) != null, server.get(minecraft) != null);
     }
 

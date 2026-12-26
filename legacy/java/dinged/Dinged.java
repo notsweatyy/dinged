@@ -150,7 +150,8 @@ public final class Dinged implements Notifications.Listener {
         if (earlyReload != null) reload |= earlyReload.poll(earlySettings.get(minecraft), inWorld && current == null);
         boolean local = server != null ? server.get(minecraft) != null
                 : inWorld && remote != null && Boolean.FALSE.equals(remote.invoke(minecraft));
-        notifications.tick(reload, current != null, inWorld, player.get(minecraft) != null, local);
+        String pause = legacyFabric ? "net.minecraft.class_385" : beta ? "net.minecraft.class_525" : null;
+        notifications.tick(reload, Notifications.blocksJoin(current, pause), inWorld, player.get(minecraft) != null, local);
         if (pending != null) {
             boolean ready = legacyFabric ? LegacySound.fabricReady(minecraft) : LegacySound.ready(minecraft);
             if (startup.advance(System.nanoTime(), reload, ready)) {

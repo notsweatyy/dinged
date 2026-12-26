@@ -27,11 +27,19 @@ final class Audio {
         }
     });
 
-    static void play(final Path path, final int volume) {
+    interface Decoder {
+        AudioInputStream open(Path path) throws IOException, UnsupportedAudioFileException;
+    }
+
+    static void play(Path path, int volume) {
+        play(path, volume, null);
+    }
+
+    static void play(final Path path, final int volume, final Decoder decoder) {
         OUTPUT.execute(new Runnable() {
             @Override
             public void run() {
-                try (AudioInputStream input = open(path)) {
+                try (AudioInputStream input = decoder == null ? open(path) : decoder.open(path)) {
                     write(input, volume);
                 } catch (Exception | LinkageError ex) {
                     Dinged.LOG.log(Level.WARNING, "Could not play " + (path == null ? "chime" : path), ex);
