@@ -1,0 +1,12 @@
+{
+  "id": "dinged",
+  "name": "Dinged",
+  "version": "${version}",
+  "description": "a mod that dings when it done loading stuff",
+  "authors": ["on9chai"],
+  "icon_file": "dinged.png",
+  "url": "https://github.com/notsweatyy/dinged",
+  "listeners": [
+    { "class": "DingedRift", "side": "client" }
+  ]
+}

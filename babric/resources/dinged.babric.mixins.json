@@ -1,0 +1,11 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dinged.mixin",
+  "plugin": "dinged.babric.BabricPlugin",
+  "compatibilityLevel": "JAVA_8",
+  "client": [
+    "BabricMixin",
+    "BtaAssetPackMixin"
+  ]
+}

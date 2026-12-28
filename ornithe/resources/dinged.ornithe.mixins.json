@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "dinged.mixin",
+  "plugin": "dinged.ornithe.OrnithePlugin",
+  "compatibilityLevel": "JAVA_8",
+  "client": ["OrnitheMixin", "ClassicMixin", "OrnitheTextures"]
+}

@@ -1,0 +1,11 @@
+{
+  "pack": {
+    "description": "a mod that dings when it done loading stuff",
+    "pack_format": 9,
+    "forge:resource_pack_format": 9,
+    "forge:data_pack_format": 10,
+    "supported_formats": [4, 150],
+    "min_format": 4,
+    "max_format": 150
+  }
+}

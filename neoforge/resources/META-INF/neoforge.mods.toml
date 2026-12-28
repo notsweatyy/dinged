@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="dinged"
+version="${version}"
+displayName="Dinged"
+displayURL="https://github.com/notsweatyy/dinged"
+authors="on9chai"
+logoFile="dinged.png"
+description="a mod that dings when it done loading stuff"
+
+[[dependencies.dinged]]
+modId="minecraft"
+type="required"
+versionRange="[1.20.2,)"
+ordering="NONE"
+side="CLIENT"
+
+[[mixins]]
+config="dinged.mixins.json"

@@ -1,0 +1,8 @@
+{
+  "modid": "dinged",
+  "name": "Dinged",
+  "description": "a mod that dings when it done loading stuff",
+  "url": "https://github.com/notsweatyy/dinged",
+  "authorList": ["on9chai"],
+  "logoFile": "dinged.png"
+}
