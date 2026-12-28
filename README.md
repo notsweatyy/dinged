@@ -52,3 +52,4 @@ yeah this ding mod is over the top
 | [LiteLoader](https://www.liteloader.com/download) | 1.3.2–1.12.2 |
 | [NilLoader](https://git.sleeping.town/exa/NilLoader) | b1.7.3–1.8.9 initially, starting with the endpoints |
 | Java Agent | rd-132211 through the latest Java Edition release |
+ 
